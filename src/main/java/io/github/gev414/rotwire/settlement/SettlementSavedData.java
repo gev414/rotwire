@@ -16,6 +16,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import javax.annotation.Nullable;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -98,6 +99,31 @@ public final class SettlementSavedData extends SavedData {
     public Optional<SettlementSnapshot> status(CityZoneKey cityZone) {
         return Optional.ofNullable(settlements.get(cityZone))
                 .map(Settlement::snapshot);
+    }
+
+    public List<SettlementTravelDestination> travelDestinations(
+            int minimumPopulation
+    ) {
+        return settlements.values().stream()
+                .map(settlement -> settlement.travelDestination(
+                        minimumPopulation
+                ))
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    public Optional<SettlementTravelDestination> travelDestination(
+            UUID settlementId,
+            int minimumPopulation
+    ) {
+        return settlements.values().stream()
+                .filter(settlement -> settlement.snapshot().id().equals(
+                        settlementId
+                ))
+                .findFirst()
+                .flatMap(settlement -> settlement.travelDestination(
+                        minimumPopulation
+                ));
     }
 
     public boolean renamePrimary(
@@ -262,6 +288,20 @@ public final class SettlementSavedData extends SavedData {
             setDirty();
         }
         return removed;
+    }
+
+    public boolean withdrawRations(
+            ServerLevel level,
+            CityZoneKey cityZone,
+            int requestedRations
+    ) {
+        Settlement settlement = settlements.get(cityZone);
+        if (settlement == null
+                || !settlement.withdrawRations(level, requestedRations)) {
+            return false;
+        }
+        setDirty();
+        return true;
     }
 
     public void refreshStockpiles(MinecraftServer server) {

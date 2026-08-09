@@ -64,10 +64,27 @@ arrives.
 
 A named, online primary Camp Hub becomes **operational** once three living
 survivors belong to it, regardless of whether they are civilians or armed.
-This is the shared eligibility rule reserved for later fast travel. It also
-starts the siege clock. The City drawer in the Survivor Network reports the
+This unlocks settlement fast travel and starts the siege clock. The City drawer
+in the Survivor Network reports the
 operational state plus `CALM`, `WARNING`, `UNDER ATTACK`, or `RECOVERY` and the
 time to its next transition.
+
+### Settlement fast travel
+
+Any active, connected Camp Radio in an operational settlement can open the
+**Fast Travel** screen. Relays are valid departure points, but every journey
+arrives beside the destination settlement's fixed primary Camp Radio. Both
+settlements must have a named Camp Hub, at least three living survivors, and an
+active connected primary campsite. Settlements in `WARNING` or `UNDER ATTACK`
+cannot send or receive travellers.
+
+Travel spends food nutrition from the source settlement's physical stockpile.
+The default cost is 10 nutrition plus 5 for every complete 1,000 blocks between
+the two primary hubs. A five-second departure countdown is cancelled if the
+player leaves the radio, takes damage, or either settlement stops qualifying.
+The server rechecks both endpoints, the available food, and a collision-free
+arrival position before withdrawing anything. Travel is currently limited to
+settlements in the same dimension.
 
 An attended active siege sends persistent event zombies from a configurable
 90-100-block outdoor ring and caps their local population. It never

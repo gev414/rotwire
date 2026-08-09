@@ -5,6 +5,7 @@ import io.github.gev414.rotwire.encumbrance.EncumbranceManager;
 import io.github.gev414.rotwire.entity.ai.SurvivorNavigationBudget;
 import io.github.gev414.rotwire.mob.ai.CoordinatedHostileAi;
 import io.github.gev414.rotwire.stealth.AttentionManager;
+import io.github.gev414.rotwire.stealth.AttentionRules;
 import io.github.gev414.rotwire.stealth.AwarenessManager;
 import io.github.gev414.rotwire.stealth.PointBlankAttention;
 import io.github.gev414.rotwire.sleep.SleepSurvivalManager;
@@ -88,7 +89,9 @@ public final class SurvivalSystemsEvents {
                 level,
                 event.getPos().getCenter(),
                 player,
-                SurvivalSystemsConfig.BLOCK_BREAK_ATTENTION_RANGE.get()
+                AttentionRules.blockBreakRange(
+                        SurvivalSystemsConfig.BLOCK_BREAK_ATTENTION_RANGE.get()
+                )
         );
     }
 

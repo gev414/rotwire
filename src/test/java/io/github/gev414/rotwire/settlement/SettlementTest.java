@@ -296,6 +296,44 @@ class SettlementTest {
     }
 
     @Test
+    void travelDestinationRequiresTheLiveFixedPrimaryRadio() {
+        UUID owner = UUID.randomUUID();
+        UUID camp = UUID.randomUUID();
+        Settlement settlement = Settlement.createPrimary(
+                new CityZoneKey(
+                        ResourceLocation.parse("minecraft:overworld"),
+                        4,
+                        5,
+                        false
+                ),
+                camp,
+                owner,
+                new BlockPos(40, 70, 50),
+                new BlockPos(42, 70, 52),
+                8,
+                true,
+                true,
+                0,
+                0L,
+                0L
+        );
+        settlement.rename(camp, owner, "Crossroads");
+        settlement.setUpgrade(SettlementUpgrade.CAMP_HUB, true);
+        settlement.setPopulation(3, 0);
+
+        SettlementTravelDestination destination = settlement
+                .travelDestination(3).orElseThrow();
+        assertEquals(new BlockPos(40, 70, 50),
+                destination.primaryRadioPosition());
+        assertEquals(new BlockPos(42, 70, 52), destination.campCenter());
+
+        settlement.markRadioDestroyed(
+                camp, new BlockPos(40, 70, 50), 20L
+        );
+        assertTrue(settlement.travelDestination(3).isEmpty());
+    }
+
+    @Test
     void unattendedSiegeKeepsItsNightfallDeadlineAcrossRestart() {
         Settlement settlement = Settlement.createPrimary(
                 new CityZoneKey(

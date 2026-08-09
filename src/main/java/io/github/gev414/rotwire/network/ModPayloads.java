@@ -5,7 +5,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class ModPayloads {
 
-    private static final String PROTOCOL_VERSION = "6";
+    private static final String PROTOCOL_VERSION = "7";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
@@ -39,6 +39,11 @@ public final class ModPayloads {
                 CourierChoiceOpenPayload.STREAM_CODEC,
                 CourierChoiceOpenPayload::handle
         );
+        registrar.playToClient(
+                SettlementTravelOpenPayload.TYPE,
+                SettlementTravelOpenPayload.STREAM_CODEC,
+                SettlementTravelOpenPayload::handle
+        );
         registrar.playToServer(
                 CourierChoiceSelectPayload.TYPE,
                 CourierChoiceSelectPayload.STREAM_CODEC,
@@ -48,6 +53,11 @@ public final class ModPayloads {
                 SettlementNamePayload.TYPE,
                 SettlementNamePayload.STREAM_CODEC,
                 SettlementNamePayload::handle
+        );
+        registrar.playToServer(
+                SettlementTravelSelectPayload.TYPE,
+                SettlementTravelSelectPayload.STREAM_CODEC,
+                SettlementTravelSelectPayload::handle
         );
     }
 

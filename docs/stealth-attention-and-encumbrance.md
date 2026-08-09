@@ -40,7 +40,12 @@ Loud actions create a position and radius for nearby infected to investigate:
 | Suppressed PointBlank fire | 12 blocks |
 | Unsuppressed PointBlank fire | 96 blocks |
 | Melee attack against affected infected | 16 blocks |
-| Breaking a non-instant block | 20 blocks |
+| Breaking a non-instant block | 4 blocks maximum |
+
+Block placement does not create a Rotwire investigation cue. Durable block
+breaking is deliberately audible only to infected within four blocks; rain and
+storms can reduce that effective range further. The configured value is capped
+at four so an older `20.0` assignment cannot restore the former broad alert.
 
 PointBlank suppression is determined from the active attachment item IDs and
 attachment groups, not from a guessed sound-name convention.

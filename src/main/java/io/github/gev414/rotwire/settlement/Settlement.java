@@ -481,6 +481,23 @@ final class Settlement {
         return consumed;
     }
 
+    boolean withdrawRations(ServerLevel level, int requestedRations) {
+        int requested = Math.max(0, requestedRations);
+        refreshStockpile(level, level.getGameTime(), true);
+        if (rations < requested) {
+            return false;
+        }
+        int prepared = consumePreparedRations(requested);
+        int physical = requested - prepared;
+        if (physical <= 0) {
+            return true;
+        }
+        SettlementStockpile.StockpileConsumption consumption =
+                consumePhysicalStockpile(level, physical);
+        applyPhysicalConsumption(consumption, physical);
+        return consumption.nutritionRemoved() >= physical;
+    }
+
     boolean applyPhysicalConsumption(
             SettlementStockpile.StockpileConsumption consumption,
             int requiredRations
@@ -617,6 +634,28 @@ final class Settlement {
     Optional<SettlementRadioStatus> primaryRadio() {
         return Optional.ofNullable(radios.get(primaryCampId))
                 .filter(radio -> !radio.destroyed());
+    }
+
+    Optional<SettlementTravelDestination> travelDestination(
+            int minimumPopulation
+    ) {
+        SettlementSnapshot current = snapshot();
+        if (!SettlementTravelRules.isEligible(current, minimumPopulation)) {
+            return Optional.empty();
+        }
+        return primaryRadio()
+                .filter(SettlementRadioStatus::campActive)
+                .filter(SettlementRadioStatus::connected)
+                .map(primary -> new SettlementTravelDestination(
+                        id,
+                        cityZone,
+                        name,
+                        primary.position(),
+                        primary.campCenter(),
+                        primary.campRadius(),
+                        current.population(),
+                        current.rations()
+                ));
     }
 
     int raidRations(ServerLevel level, int requestedRations) {

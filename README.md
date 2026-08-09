@@ -139,6 +139,9 @@ cached equipment drop safely if the radio is dismantled. Repeatable contracts
 from Ward, Reed, and Vale deliver replacement modules through the courier
 network. The first Survivor Network setup shipment now includes a Tarp so a
 new survivor always has an obtainable route into the campsite loop.
+Named Camp Hubs with at least three living survivors also form a fast-travel
+network. Active primary or relay radios can send a player to another qualifying
+settlement's fixed primary camp after paying a distance-scaled food cost.
 See [Camp Radio](docs/camp-radio.md).
 
 Entity System

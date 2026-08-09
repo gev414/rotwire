@@ -6,6 +6,7 @@ package io.github.gev414.rotwire.settlement;
  */
 public enum SettlementUpgrade {
     CAMP_HUB,
+    /** Retained for saved-mask compatibility; travel now unlocks by population. */
     FAST_TRAVEL,
     DEFENSES;
 

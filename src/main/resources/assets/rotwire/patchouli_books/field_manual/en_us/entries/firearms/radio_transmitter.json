@@ -40,6 +40,11 @@
       "text": "Once the Camp Hub is online, every connected city radio shows the shared ration balance. Put edible food in chests, barrels, or storage furniture inside any active city campsite; its hunger value is counted automatically and it stays there until settlement upkeep needs it. Future survivors consume hunger points each day, so stock up before calling anyone in."
     },
     {
+      "type": "patchouli:text",
+      "title": "Settlement Travel",
+      "text": "A named Camp Hub with three living survivors joins the fast-travel network automatically. Depart through any active primary or relay radio and arrive at another qualifying settlement's fixed primary camp. Travel is blocked during siege warnings and attacks, and consumes food from the departing settlement based on distance. Stay beside the radio and avoid damage during the departure countdown."
+    },
+    {
       "type": "patchouli:image",
       "images": ["rotwire:patchouli_books/field_manual/en_us/images/campsite2.png"],
       "title": "Install Extensions",

@@ -11,6 +11,8 @@ import io.github.gev414.rotwire.quest.delivery.DeliveryManager;
 import io.github.gev414.rotwire.settlement.SettlementNameRules;
 import io.github.gev414.rotwire.settlement.SettlementRationRules;
 import io.github.gev414.rotwire.settlement.SettlementSnapshot;
+import io.github.gev414.rotwire.settlement.SettlementManager;
+import io.github.gev414.rotwire.settlement.SettlementTravelManager;
 import io.github.gev414.rotwire.settlement.SettlementUpgrade;
 import io.github.gev414.rotwire.sleep.CampInspector;
 import io.github.gev414.rotwire.sleep.CampStatus;
@@ -36,6 +38,7 @@ public final class CampRadioMenu extends AbstractContainerMenu {
     public static final int STORAGE_BUTTON = 1;
     public static final int WORKSHOP_BUTTON = 2;
     public static final int SURVIVORS_BUTTON = 3;
+    public static final int TRAVEL_BUTTON = 4;
     private static final int SHELTER_DATA = 0;
     private static final int RADIUS_DATA = 1;
     private static final int FLAGS_DATA = 2;
@@ -73,6 +76,7 @@ public final class CampRadioMenu extends AbstractContainerMenu {
     private static final int PRIMARY_RADIO_FLAG = 1 << 1;
     private static final int NAME_REQUIRED_FLAG = 1 << 2;
     private static final int CAMP_HUB_FLAG = 1 << 3;
+    private static final int FAST_TRAVEL_FLAG = 1 << 4;
 
     private final BlockPos radioPosition;
     private final String settlementName;
@@ -170,6 +174,10 @@ public final class CampRadioMenu extends AbstractContainerMenu {
                 radio.openSurvivorManagement(serverPlayer);
                 yield true;
             }
+            case TRAVEL_BUTTON -> SettlementTravelManager.openDestinations(
+                    serverPlayer,
+                    radio
+            );
             default -> false;
         };
     }
@@ -301,6 +309,10 @@ public final class CampRadioMenu extends AbstractContainerMenu {
         return settlementFlag(CAMP_HUB_FLAG);
     }
 
+    public boolean fastTravelAvailable() {
+        return settlementFlag(FAST_TRAVEL_FLAG);
+    }
+
     public int settlementRationContainers() {
         return data.get(SETTLEMENT_RATION_CONTAINERS_DATA);
     }
@@ -423,6 +435,11 @@ public final class CampRadioMenu extends AbstractContainerMenu {
             settlementFlags |= settlement.hasUpgrade(
                     SettlementUpgrade.CAMP_HUB
             ) ? CAMP_HUB_FLAG : 0;
+            settlementFlags |= SettlementManager.canFastTravel(settlement)
+                    && SettlementManager.travelDestination(
+                            player.getServer(), settlement.id()
+                    ).isPresent()
+                    ? FAST_TRAVEL_FLAG : 0;
             data.set(
                     SETTLEMENT_POPULATION_DATA,
                     settlement.population()

@@ -33,6 +33,7 @@ import io.github.gev414.rotwire.quest.FTBQuestsIntegration;
 import io.github.gev414.rotwire.quest.QuestDefaultsInstaller;
 import io.github.gev414.rotwire.quest.delivery.DeliveryManager;
 import io.github.gev414.rotwire.settlement.SettlementManager;
+import io.github.gev414.rotwire.settlement.SettlementTravelManager;
 import io.github.gev414.rotwire.weather.WeatherCommands;
 import io.github.gev414.rotwire.weather.WeatherManager;
 import net.neoforged.bus.api.IEventBus;
@@ -150,6 +151,15 @@ public final class Rotwire {
         NeoForge.EVENT_BUS.addListener(DeliveryManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(DeliveryManager::onServerStopped);
         NeoForge.EVENT_BUS.addListener(SettlementManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener(
+                SettlementTravelManager::onIncomingDamage
+        );
+        NeoForge.EVENT_BUS.addListener(
+                SettlementTravelManager::onPlayerLoggedOut
+        );
+        NeoForge.EVENT_BUS.addListener(
+                SettlementTravelManager::onServerStopped
+        );
         NeoForge.EVENT_BUS.addListener(WeatherCommands::register);
         NeoForge.EVENT_BUS.addListener(WeatherManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(WeatherManager::onServerStopped);

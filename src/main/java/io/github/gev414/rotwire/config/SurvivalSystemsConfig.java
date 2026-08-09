@@ -1,5 +1,6 @@
 package io.github.gev414.rotwire.config;
 
+import io.github.gev414.rotwire.stealth.AttentionRules;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class SurvivalSystemsConfig {
@@ -223,8 +224,16 @@ public final class SurvivalSystemsConfig {
                 .comment("Attention radius when a player damages an infected.")
                 .defineInRange("meleeRange", 16.0D, 0.0D, 128.0D);
         BLOCK_BREAK_ATTENTION_RANGE = BUILDER
-                .comment("Attention radius when a non-instant block is broken.")
-                .defineInRange("blockBreakRange", 20.0D, 0.0D, 128.0D);
+                .comment(
+                        "Close-range attention radius when a non-instant block",
+                        "is broken. Block placement emits no Rotwire cue."
+                )
+                .defineInRange(
+                        "blockBreakRange",
+                        AttentionRules.MAX_BLOCK_BREAK_RANGE,
+                        0.0D,
+                        AttentionRules.MAX_BLOCK_BREAK_RANGE
+                );
         REPLACE_ZOMBIE_TACTICS_MARKERS = BUILDER
                 .comment(
                         "Suppress ZombieTactics' marker entities; Rotwire",

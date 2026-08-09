@@ -693,7 +693,17 @@ Sources: [`SettlementManager.java`](../src/main/java/io/github/gev414/rotwire/se
 settlement record for its `CityZoneKey`. The first complete camp becomes the
 fixed primary hub; later radios in that city become relays. It exposes the
 server-authoritative naming, Camp Hub upgrade, physical stockpile scan and
-consumption, population, live siege scheduling, and radio-status operations.
+consumption, population, fast-travel discovery and ration withdrawal, live
+siege scheduling, and radio-status operations.
+
+`SettlementTravelManager` accepts travel requests only beside an active Camp
+Radio, requires three living survivors and an online fixed primary hub at both
+ends, blocks warning/active sieges, and restricts destinations to the current
+dimension. It owns the transient departure countdown, damage/range
+cancellation, final food withdrawal, safe-arrival search, and teleport. The
+client receives names, distance, and quoted food cost, but submits only the
+selected settlement UUID; every authoritative condition is recalculated on the
+server before departure.
 `SettlementSavedData` persists those records under `rotwire_settlements` and
 skips malformed individual entries when loading.
 
@@ -1022,10 +1032,12 @@ Sources: [`CampRadioScreen.java`](../src/main/java/io/github/gev414/rotwire/clie
 [`CampStorageScreen.java`](../src/main/java/io/github/gev414/rotwire/client/CampStorageScreen.java)
 
 The Camp Hub renders live campsite readiness, module controls, network state,
-and Operations Relay telemetry from synchronized menu data. Buttons remain
-disabled unless their server-enforced requirements are met. The storage screen
-renders the 27 cache slots and player inventory in the same field-terminal
-visual language; neither screen makes authorization or gameplay decisions.
+fast-travel availability, and Operations Relay telemetry from synchronized menu
+data. Buttons remain disabled unless their server-enforced requirements are
+met. The travel screen renders the server-provided operational destinations,
+distance, and food price. The storage screen renders the 27 cache slots and
+player inventory in the same field-terminal visual language; none of these
+screens makes authorization or gameplay decisions.
 
 ### `HordeAtmosphereState`
 
@@ -1151,6 +1163,9 @@ writes navigation directly. `HUNT` and `ASSAULT` take precedence over those
 intents.
 PointBlank integration matches the resolved server fire sound to the shooter
 and classifies active suppressor attachments.
+Durable player block breaks submit a four-block maximum investigation cue;
+block placement has no attention event. The runtime clamp also protects updated
+worlds whose existing TOML still contains the former 20-block assignment.
 
 ### Coordinated hostile AI
 

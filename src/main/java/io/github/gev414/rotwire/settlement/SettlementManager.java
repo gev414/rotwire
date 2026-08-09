@@ -8,6 +8,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -65,6 +66,32 @@ public final class SettlementManager {
                 >= SettlementConfig.SIEGE_MINIMUM_POPULATION.get()
                 && settlement.activeRadioCount() > 0
                 && !settlement.primaryRadioDestroyed();
+    }
+
+    public static boolean canFastTravel(SettlementSnapshot settlement) {
+        return SettlementConfig.FAST_TRAVEL_ENABLED.get()
+                && SettlementTravelRules.isEligible(
+                        settlement,
+                        SettlementConfig.FAST_TRAVEL_MINIMUM_POPULATION.get()
+                );
+    }
+
+    public static List<SettlementTravelDestination> travelDestinations(
+            net.minecraft.server.MinecraftServer server
+    ) {
+        return SettlementSavedData.get(server).travelDestinations(
+                SettlementConfig.FAST_TRAVEL_MINIMUM_POPULATION.get()
+        );
+    }
+
+    public static Optional<SettlementTravelDestination> travelDestination(
+            net.minecraft.server.MinecraftServer server,
+            UUID settlementId
+    ) {
+        return SettlementSavedData.get(server).travelDestination(
+                settlementId,
+                SettlementConfig.FAST_TRAVEL_MINIMUM_POPULATION.get()
+        );
     }
 
     public static boolean renamePrimary(
@@ -241,6 +268,18 @@ public final class SettlementManager {
                 .withdrawAmmunition(level, cityZone, ammunition, requestedRounds);
     }
 
+    public static boolean withdrawRations(
+            ServerLevel level,
+            CityZoneKey cityZone,
+            int requestedRations
+    ) {
+        return SettlementSavedData.get(level.getServer()).withdrawRations(
+                level,
+                cityZone,
+                requestedRations
+        );
+    }
+
     public static void refreshStockpile(
             ServerLevel level,
             CityZoneKey cityZone,
@@ -314,6 +353,7 @@ public final class SettlementManager {
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
+        SettlementTravelManager.onServerTick(event);
         ServerLevel overworld = event.getServer().overworld();
         if (overworld.getGameTime() % 20L != 0L) {
             return;

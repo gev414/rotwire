@@ -209,6 +209,24 @@ level rather than from a heightmap that could select the tent or a building
 roof. `/rotwire ai status` reports the survivor path budget and last-second
 timings alongside the infected diagnostics.
 
+Section: `[settlements.fastTravel]`
+
+| Key | Default | Meaning |
+|---|---:|---|
+| `enabled` | `true` | Enables same-dimension travel between qualifying settlements |
+| `minimumPopulation` | `3` | Living survivors required at both endpoints |
+| `baseRationCost` | `10` | Food nutrition charged for every journey |
+| `distancePerCostStep` / `rationsPerCostStep` | `1000` / `5` | Adds five nutrition for every complete 1,000 horizontal blocks between primary hubs |
+| `departureDelayTicks` | `100` | Five-second cancellable delay before departure |
+| `arrivalSearchRadius` | `8` | Maximum campsite radius searched for safe arrival ground |
+
+Fast travel requires a named Camp Hub, a connected active primary campsite,
+the configured living population, and a siege state other than `WARNING` or
+`ACTIVE` at both endpoints. Players may depart through an active relay, but
+always arrive at the destination's fixed primary radio. Food is refreshed and
+withdrawn from the source settlement only after the destination and safe
+arrival position pass their final server-side checks.
+
 Section: `[settlements.sieges]`
 
 | Key | Default | Meaning |
@@ -337,7 +355,7 @@ Root section: `[survivalSystems]`
 | `attention.suppressedFireRange` | `12.0` | Suppressed PointBlank shot radius |
 | `attention.unsuppressedFireRange` | `96.0` | Unsuppressed PointBlank shot radius |
 | `attention.meleeRange` | `16.0` | Melee investigation radius |
-| `attention.blockBreakRange` | `20.0` | Non-instant block-break radius |
+| `attention.blockBreakRange` | `4.0` | Non-instant block-break radius, capped at four blocks; block placement emits no Rotwire investigation cue |
 | `attention.replaceZombieTacticsMarkers` | `true` | Suppress ZombieTactics marker entities; loud events become Rotwire investigation intents |
 | `infectedAi.enabled` | `true` | Give tagged infected one intent/action coordinator and movement owner |
 | `infectedAi.pathCalculationsPerTick` | `2` | Per-level ceiling for new coordinated paths; capped at 2 with 24+ active infected and granted through a fair waiting queue |

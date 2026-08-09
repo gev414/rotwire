@@ -30,6 +30,13 @@ public final class SettlementConfig {
     public static ModConfigSpec.IntValue SHOTGUNNER_CALL_RATION_REQUIREMENT;
     public static ModConfigSpec.IntValue SHOTGUNNER_CALL_AMMUNITION_REQUIREMENT;
     public static ModConfigSpec.IntValue MAX_SHOTGUNNERS;
+    public static ModConfigSpec.BooleanValue FAST_TRAVEL_ENABLED;
+    public static ModConfigSpec.IntValue FAST_TRAVEL_MINIMUM_POPULATION;
+    public static ModConfigSpec.IntValue FAST_TRAVEL_BASE_RATION_COST;
+    public static ModConfigSpec.IntValue FAST_TRAVEL_DISTANCE_PER_COST_STEP;
+    public static ModConfigSpec.IntValue FAST_TRAVEL_RATIONS_PER_COST_STEP;
+    public static ModConfigSpec.IntValue FAST_TRAVEL_DEPARTURE_DELAY_TICKS;
+    public static ModConfigSpec.IntValue FAST_TRAVEL_ARRIVAL_SEARCH_RADIUS;
     public static ModConfigSpec.DoubleValue SURVIVOR_CAMP_RETREAT_DISTANCE;
     public static ModConfigSpec.IntValue SURVIVOR_HOSTILE_AWARENESS_RADIUS;
     public static ModConfigSpec.IntValue SURVIVOR_THREAT_SCAN_INTERVAL_TICKS;
@@ -261,6 +268,48 @@ public final class SettlementConfig {
                                 + "tries to maintain from its target."
                 )
                 .defineInRange("minimumEngagementDistance", 5.0D, 3.0D, 20.0D);
+        BUILDER.pop();
+        BUILDER.push("fastTravel");
+        FAST_TRAVEL_ENABLED = BUILDER
+                .comment(
+                        "Allow travel between operational settlement Camp Radios."
+                )
+                .define("enabled", true);
+        FAST_TRAVEL_MINIMUM_POPULATION = BUILDER
+                .comment(
+                        "Living survivors required at both the source and "
+                                + "destination settlement."
+                )
+                .defineInRange("minimumPopulation", 3, 1, 1_024);
+        FAST_TRAVEL_BASE_RATION_COST = BUILDER
+                .comment(
+                        "Nutrition withdrawn from the source settlement for "
+                                + "every journey."
+                )
+                .defineInRange("baseRationCost", 10, 0, 100_000);
+        FAST_TRAVEL_DISTANCE_PER_COST_STEP = BUILDER
+                .comment(
+                        "Horizontal blocks per additional ration-cost step."
+                )
+                .defineInRange("distancePerCostStep", 1_000, 1, 1_000_000);
+        FAST_TRAVEL_RATIONS_PER_COST_STEP = BUILDER
+                .comment(
+                        "Additional nutrition charged for every complete "
+                                + "distance step."
+                )
+                .defineInRange("rationsPerCostStep", 5, 0, 100_000);
+        FAST_TRAVEL_DEPARTURE_DELAY_TICKS = BUILDER
+                .comment(
+                        "Delay before departure. Leaving the radio or taking "
+                                + "damage cancels travel."
+                )
+                .defineInRange("departureDelayTicks", 100, 0, 1_200);
+        FAST_TRAVEL_ARRIVAL_SEARCH_RADIUS = BUILDER
+                .comment(
+                        "Horizontal radius around the destination primary "
+                                + "radio searched for safe arrival ground."
+                )
+                .defineInRange("arrivalSearchRadius", 8, 1, 32);
         BUILDER.pop();
         BUILDER.push("sieges");
         SIEGES_ENABLED = BUILDER

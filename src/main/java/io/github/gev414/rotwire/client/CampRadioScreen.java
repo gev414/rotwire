@@ -25,6 +25,7 @@ public final class CampRadioScreen
     private Button workshopButton;
     private Button nameSettlementButton;
     private Button survivorsButton;
+    private Button travelButton;
 
     public CampRadioScreen(
             CampRadioMenu menu,
@@ -92,6 +93,15 @@ public final class CampRadioScreen
         ).bounds(
                 leftPos + 164,
                 topPos + 232,
+                110,
+                20
+        ).build());
+        travelButton = addRenderableWidget(Button.builder(
+                Component.translatable("screen.rotwire.camp_radio.travel"),
+                button -> openTravel()
+        ).bounds(
+                leftPos + 164,
+                topPos + 256,
                 110,
                 20
         ).build());
@@ -608,6 +618,14 @@ public final class CampRadioScreen
                     && menu.active()
                     && menu.connected();
         }
+        if (travelButton != null) {
+            travelButton.visible = menu.campHubInstalled()
+                    && !menu.needsSettlementName();
+            travelButton.active = travelButton.visible
+                    && menu.fastTravelAvailable()
+                    && menu.active()
+                    && menu.connected();
+        }
     }
 
     private Component settlementTitle() {
@@ -626,6 +644,10 @@ public final class CampRadioScreen
 
     private void openSurvivors() {
         clickMenuButton(CampRadioMenu.SURVIVORS_BUTTON);
+    }
+
+    private void openTravel() {
+        clickMenuButton(CampRadioMenu.TRAVEL_BUTTON);
     }
 
     private static void outline(

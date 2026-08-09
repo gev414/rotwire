@@ -289,7 +289,7 @@ container totals, city-wide upgrade bitmask, siege state/timing, and the
 last known state of every radio. Radio state includes its primary/relay role,
 position, campsite center/radius, active/connected state, installed local module
 mask, destruction status, and update time. Destroying a primary radio marks it
-destroyed without silently choosing a new one, preserving the stable future
+destroyed without silently choosing a new one, preserving the stable
 fast-travel destination and siege target.
 
 The Camp Hub is a deliberate settlement upgrade, not an implicit property of a
@@ -302,6 +302,15 @@ per-population hunger-point consumption from the Overworld clock and persists
 the last processed day to prevent double charging after a restart. The same
 20-tick settlement tick advances the operational-settlement siege state,
 spawns only in loaded camp-adjacent chunks, and makes physical stockpile raids.
+
+`SettlementTravelManager` discovers same-dimension operational settlements
+from the server-wide store. Any active connected primary or relay radio may be
+used to depart, while the destination is always the other settlement's fixed
+primary radio. The client submits only that settlement's UUID; the server
+revalidates both endpoints and population, finds a collision-free arrival,
+withdraws the distance-scaled nutrition cost from physical source-camp stores,
+and only then teleports the player. Pending departures are transient and cancel
+on damage, logout, loss of radio range, siege warning, or camp deactivation.
 
 ### 5.7 Weather schedule state
 
@@ -636,8 +645,9 @@ bypass this filter and remain controlled by The Hordes' native tracking goal.
 
 PointBlank shots are recognized from the resolved server sound and active
 attachment set. Suppressed fire uses a 12-block direct investigation and
-unsuppressed fire defaults to 96 blocks. Melee and durable block breaks use
-their own bounded ranges. Each sound submits an `INVESTIGATE` intent instead
+unsuppressed fire defaults to 96 blocks. Melee uses its own bounded range;
+durable block breaking is capped at four blocks, and block placement creates no
+Rotwire attention cue. Each sound submits an `INVESTIGATE` intent instead
 of directly replacing navigation or creating a global marker.
 
 `CoordinatedHostileAi` gives entity types in
