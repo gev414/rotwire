@@ -10,7 +10,6 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.smileycorp.hordes.config.HordeEventConfig;
 
 public final class WeatherManager {
 
@@ -176,17 +175,8 @@ public final class WeatherManager {
     }
 
     private static boolean isHordeDay(long day) {
-        int interval = Math.max(
-                1,
-                HordeEventConfig.hordeSpawnDays.get()
-        );
-        if (HordeEventConfig.hordeSpawnVariation.get() != 0) {
-            return false;
-        }
-        if (day == 0L) {
-            return HordeEventConfig.spawnFirstDay.get();
-        }
-        return day > 0L && Math.floorMod(day, interval) == 0L;
+        // Calendar invasions were replaced by persistent local city pressure.
+        return false;
     }
 
     private static void apply(

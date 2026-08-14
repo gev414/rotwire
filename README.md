@@ -44,12 +44,16 @@ server-side state synchronization
 
 Encounter progress survives world saves and server restarts.
 
-Horde Atmosphere
+Event-driven local hordes
 
-Rotwire reads The Hordes' authoritative per-player event state on the
-server and synchronizes a compact atmospheric state to each client. Scheduled
-horde days gradually draw in fog before the event without reimplementing The
-Hordes' calendar, random variation, or player-time rules.
+Concentrated loud activity in a mapped Lost Cities zone raises short-lived
+local combat pressure. Ordinary defensive bursts fade quickly, while city
+danger amplifies sustained noise. Once pressure breaks the configured
+threshold, a bounded pursuit horde forms and follows the survivor's recent
+noise and visual trail. Breaking contact and remaining quiet makes it search
+and eventually disperse. Leading it to an operational settlement instead
+commits the group to the camp and starts the existing warning, assault, and
+recovery siege lifecycle. See [Event-driven local hordes](docs/local-hordes.md).
 
 ## Survivor Network radio quests
 
@@ -108,9 +112,8 @@ stealth state, while the player inventory adds a weight bar whose tooltip lists
 the server's live tier thresholds and penalties. Light crouched players can avoid
 automatic infected targeting, but sight builds progressive suspicion and
 firing, attacking, or mining a durable block creates a radius-bounded
-investigation event. Horde mobs ignore the stealth window and Brutes detect
-faster. The radio quest interface also reports horde-day state and a 24-hour
-world clock without changing the existing pre-horde fog. See
+investigation event. Local pursuit mobs retain their assigned survivor only
+while the horde still has tracking confidence, and Brutes detect faster. See
 [Stealth, attention, and encumbrance](docs/stealth-attention-and-encumbrance.md).
 
 ## Sleep survival
@@ -271,7 +274,7 @@ PointBlank	Firearms and ammunition
 Waystones	Travel mechanics
 Tough As Nails	Survival systems
 Patchouli	In-game documentation
-The Hordes	Horde scheduling and infection
+The Hordes	Infection and infected-player conversion; calendar event disabled
 FTB Quests	Survivor Network contacts, contracts, and quest journal
 Traveler's Backpack	Optional carried-weight integration
 ZombieTactics	Optional infected traits with coordinated movement-goal suppression

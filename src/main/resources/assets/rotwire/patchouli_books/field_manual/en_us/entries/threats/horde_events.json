@@ -1,5 +1,5 @@
 {
-  "name": "Horde Events",
+  "name": "Local Hordes",
   "category": "rotwire:threats",
   "icon": "minecraft:zombie_head",
   "sortnum": 0,
@@ -8,17 +8,17 @@
       "type": "patchouli:entity",
       "entity": "minecraft:zombie",
       "name": "The Horde",
-      "text": "Every fifth day brings a horde night. The horde gathers at midnight, and fog begins building around noon as an early warning. Use that daylight to get inside, restock, and make sure every exit still works."
+      "text": "There is no safe calendar. Concentrated noise in a mapped city builds short-lived combat pressure, and dangerous cities react faster. A normal defensive burst fades quickly, but sustained unsuppressed gunfire can draw a pursuit horde. Suppressed shots, melee, and hard mining contribute far less pressure."
     },
     {
       "type": "patchouli:text",
-      "title": "Hold the Line",
-      "text": "Sleeping will not carry you through a horde night. Keep a defended shelter, spare tools, water, and a route out before the fog thickens."
+      "title": "Break Contact",
+      "text": "A horde follows recent noise and visual contact, not your position forever. Put buildings and terrain between you, stop firing, and stay unseen. If its confidence expires it searches your last known position before dispersing. Rain and storms shorten the reach of new noise."
     },
     {
       "type": "patchouli:text",
-      "title": "Prepare the Perimeter",
-      "text": "Expect the default horde spawn table. Ocean biomes switch the event toward drowned, except in frozen oceans. Keep escape lanes lit, stocked, and wide enough that one blocked doorway does not trap the whole group."
+      "title": "Do Not Lead It Home",
+      "text": "Reaching a camp does not immediately start a siege. A pursued survivor first exposes an operational Camp Hub as a possible destination. The radio warns only when the horde itself reaches the outer perimeter; then the group commits to the camp and the settlement siege begins."
     },
     {
       "type": "patchouli:text",

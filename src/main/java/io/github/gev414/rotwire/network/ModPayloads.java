@@ -10,11 +10,6 @@ public final class ModPayloads {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
         registrar.playToClient(
-                HordeAtmospherePayload.TYPE,
-                HordeAtmospherePayload.STREAM_CODEC,
-                HordeAtmospherePayload::handle
-        );
-        registrar.playToClient(
                 CityStatusPayload.TYPE,
                 CityStatusPayload.STREAM_CODEC,
                 CityStatusPayload::handle

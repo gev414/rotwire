@@ -19,6 +19,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.Optional;
+import java.util.Collection;
 
 /**
  * Drives the small, loaded-area-only siege lifecycle for operational primary
@@ -30,13 +31,13 @@ final class SettlementSiegeManager {
 
     static boolean tick(MinecraftServer server, Settlement settlement) {
         if (!SettlementConfig.SIEGES_ENABLED.get()) {
-            return cancel(settlement);
+            return cancel(server, settlement);
         }
         Optional<SettlementRadioStatus> radio = settlement.primaryRadio();
         if (radio.isEmpty() || !settlement.canRunSieges(
                 SettlementConfig.SIEGE_MINIMUM_POPULATION.get()
         )) {
-            return cancel(settlement);
+            return cancel(server, settlement);
         }
         ServerLevel level = levelFor(server, settlement);
         if (level == null) {
@@ -44,7 +45,7 @@ final class SettlementSiegeManager {
         }
         long now = level.getGameTime();
         return switch (settlement.snapshot().siegeState()) {
-            case CALM -> beginSchedule(server, level, settlement, radio.get(), now);
+            case CALM -> clearLegacySchedule(settlement);
             case WARNING -> beginAssault(
                     server,
                     level,
@@ -92,6 +93,70 @@ final class SettlementSiegeManager {
         return true;
     }
 
+    static boolean announceIncoming(
+            MinecraftServer server,
+            ServerLevel level,
+            Settlement settlement
+    ) {
+        Optional<SettlementRadioStatus> radio = settlement.primaryRadio();
+        if (radio.isEmpty() || !settlement.canRunSieges(
+                SettlementConfig.SIEGE_MINIMUM_POPULATION.get()
+        )) {
+            return false;
+        }
+        broadcast(
+                server,
+                level,
+                radio.get().campCenter(),
+                "message.rotwire.horde.camp_advisory"
+        );
+        return true;
+    }
+
+    static boolean beginIncomingSiege(
+            MinecraftServer server,
+            ServerLevel level,
+            Settlement settlement,
+            Collection<Zombie> zombies
+    ) {
+        Optional<SettlementRadioStatus> radio = settlement.primaryRadio();
+        if (radio.isEmpty() || !settlement.canRunSieges(
+                SettlementConfig.SIEGE_MINIMUM_POPULATION.get()
+        )) {
+            return false;
+        }
+        SettlementSiegeState state = settlement.snapshot().siegeState();
+        if (state == SettlementSiegeState.RECOVERY) {
+            return false;
+        }
+        if (state == SettlementSiegeState.CALM) {
+            broadcast(
+                    server,
+                    level,
+                    radio.get().campCenter(),
+                    "message.rotwire.siege.warning"
+            );
+            settlement.setSiegeSchedule(
+                    SettlementSiegeState.WARNING,
+                    level.getGameTime()
+                            + SettlementConfig.SIEGE_WARNING_TICKS.get()
+            );
+        }
+        for (Zombie zombie : zombies) {
+            zombie.getPersistentData().putUUID(
+                    SETTLEMENT_TAG,
+                    settlement.id()
+            );
+            zombie.getPersistentData().putLong(
+                    CoordinatedHostileAi.ASSAULT_TARGET_TAG,
+                    radio.get().campCenter().asLong()
+            );
+            zombie.setTarget(null);
+            zombie.setPersistenceRequired();
+        }
+        return true;
+    }
+
     static boolean cancelTestSiege(
             ServerLevel level,
             Settlement settlement
@@ -103,28 +168,15 @@ final class SettlementSiegeManager {
         return settlement.setSiegeSchedule(SettlementSiegeState.CALM, -1L);
     }
 
-    private static boolean beginSchedule(
-            MinecraftServer server,
-            ServerLevel level,
-            Settlement settlement,
-            SettlementRadioStatus radio,
-            long now
-    ) {
-        long next = settlement.snapshot().nextSiegeAt();
-        if (next < 0L) {
-            return settlement.setSiegeSchedule(
-                    SettlementSiegeState.CALM,
-                    now + SettlementConfig.SIEGE_INTERVAL_TICKS.get()
-            );
-        }
-        if (next > now) {
+    private static boolean clearLegacySchedule(Settlement settlement) {
+        // Event-driven local hordes are now the only automatic entry into a
+        // siege. Clear schedules persisted by the former interval system.
+        if (settlement.snapshot().nextSiegeAt() < 0L) {
             return false;
         }
-        broadcast(server, level, radio.campCenter(),
-                "message.rotwire.siege.warning");
         return settlement.setSiegeSchedule(
-                SettlementSiegeState.WARNING,
-                now + SettlementConfig.SIEGE_WARNING_TICKS.get()
+                SettlementSiegeState.CALM,
+                -1L
         );
     }
 
@@ -209,15 +261,23 @@ final class SettlementSiegeManager {
                 "message.rotwire.siege.calm");
         return settlement.setSiegeSchedule(
                 SettlementSiegeState.CALM,
-                now + SettlementConfig.SIEGE_INTERVAL_TICKS.get()
+                -1L
         );
     }
 
-    private static boolean cancel(Settlement settlement) {
+    private static boolean cancel(
+            MinecraftServer server,
+            Settlement settlement
+    ) {
         SettlementSnapshot snapshot = settlement.snapshot();
         if (snapshot.siegeState() == SettlementSiegeState.CALM
                 && snapshot.nextSiegeAt() < 0L) {
             return false;
+        }
+        ServerLevel level = levelFor(server, settlement);
+        Optional<SettlementRadioStatus> radio = settlement.primaryRadio();
+        if (level != null && radio.isPresent()) {
+            clearSiegeZombies(level, settlement, radio.get().campCenter());
         }
         return settlement.setSiegeSchedule(SettlementSiegeState.CALM, -1L);
     }
@@ -396,8 +456,12 @@ final class SettlementSiegeManager {
                     target.getY(),
                     target.getZ() + 0.5D
             ) <= maximumSqr) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component
-                        .translatable(message));
+                net.minecraft.network.chat.Component notification =
+                        net.minecraft.network.chat.Component.translatable(
+                                message
+                        );
+                player.sendSystemMessage(notification);
+                player.displayClientMessage(notification, true);
             }
         }
     }

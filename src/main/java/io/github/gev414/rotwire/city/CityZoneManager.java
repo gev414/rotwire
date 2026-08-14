@@ -69,6 +69,21 @@ public final class CityZoneManager {
                 .dangerLevelAt(level, chunkX, chunkZ);
     }
 
+    public static Optional<CityZoneKey> zoneAt(
+            ServerLevel level,
+            int chunkX,
+            int chunkZ
+    ) {
+        if (!CityOperationsConfig.ENABLED.get()) {
+            return Optional.empty();
+        }
+        return CityZoneSavedData.get(level.getServer()).zoneAt(
+                level,
+                chunkX,
+                chunkZ
+        );
+    }
+
     public static Optional<CityZoneSavedData.ZoneStatus> status(
             MinecraftServer server,
             CityZoneKey key

@@ -319,7 +319,10 @@ public final class SettlementConfig {
                 .comment("Living survivors required for an operational settlement.")
                 .defineInRange("minimumPopulation", 3, 1, 1_024);
         SIEGE_INTERVAL_TICKS = BUILDER
-                .comment("Ticks between the end of recovery and the next siege warning.")
+                .comment(
+                        "Legacy interval retained for config compatibility.",
+                        "Automatic sieges now start only when a local horde arrives."
+                )
                 .defineInRange("intervalTicks", 72_000, 1_200, 2_592_000);
         SIEGE_WARNING_TICKS = BUILDER
                 .comment("Warning duration before an announced siege begins.")
@@ -328,7 +331,7 @@ public final class SettlementConfig {
                 .comment("How long an active siege sends new infected at the camp.")
                 .defineInRange("durationTicks", 6_000, 200, 72_000);
         SIEGE_RECOVERY_TICKS = BUILDER
-                .comment("Recovery duration after the assault before normal scheduling resumes.")
+                .comment("Recovery duration after the assault before the camp becomes calm.")
                 .defineInRange("recoveryTicks", 6_000, 0, 72_000);
         SIEGE_SPAWN_INTERVAL_TICKS = BUILDER
                 .comment("Ticks between attempted siege-zombie waves.")

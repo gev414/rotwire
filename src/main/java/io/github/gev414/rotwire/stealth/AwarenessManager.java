@@ -4,6 +4,7 @@ import io.github.gev414.rotwire.city.ModEntityTypeTags;
 import io.github.gev414.rotwire.config.SurvivalSystemsConfig;
 import io.github.gev414.rotwire.encumbrance.EncumbranceManager;
 import io.github.gev414.rotwire.entity.BruteEntity;
+import io.github.gev414.rotwire.horde.LocalHordeManager;
 import io.github.gev414.rotwire.weather.WeatherManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,7 +71,8 @@ public final class AwarenessManager {
                 || !(event.getNewAboutToBeSetTarget()
                 instanceof ServerPlayer player)
                 || !isAffected(mob)
-                || isHordeSpawn(mob)) {
+                || isHordeSpawn(mob)
+                || isLocalHorde(mob)) {
             return;
         }
         if (isQuiet(player) && !isAlerted(mob, player)) {
@@ -161,6 +163,9 @@ public final class AwarenessManager {
                 candidate -> isAffected(candidate)
                         && candidate.isAlive()
         )) {
+            if (isLocalHorde(mob)) {
+                continue;
+            }
             if (isHordeSpawn(mob)) {
                 linkHordeTarget(mob);
                 continue;
@@ -289,6 +294,12 @@ public final class AwarenessManager {
         if (hordePlayer != null && hordePlayer.isAlive()) {
             mob.setTarget(hordePlayer);
         }
+    }
+
+    private static boolean isLocalHorde(Mob mob) {
+        return mob.getPersistentData().hasUUID(
+                LocalHordeManager.HORDE_ID_TAG
+        );
     }
 
     private static void cleanExpired(ServerTickEvent.Post event) {

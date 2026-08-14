@@ -135,13 +135,14 @@ a building.
 
 Consumed by: `EncounterManager`, `EncounterSpawner`, `EncounterEvents`.
 
-### `HordeAtmosphereConfig`
+### `LocalHordeConfig`
 
-Source: [`HordeAtmosphereConfig.java`](../src/main/java/io/github/gev414/rotwire/config/HordeAtmosphereConfig.java)
+Source: [`LocalHordeConfig.java`](../src/main/java/io/github/gev414/rotwire/config/LocalHordeConfig.java)
 
-Defines client-side `rotwire-client.toml`: enabled flag, pre-event fade
-duration, and target near/far fog planes. It affects only presentation and is
-consumed by `HordeAtmosphereClientEvents`.
+Defines server-side `rotwire-local-hordes.toml`: combat-pressure gain and rapid
+quiet decay, danger scaling, cooldown, bounded group strength, pursuit confidence,
+materialization distances, and settlement capture/advisory/warning radii.
+Reversed spawn distances are normalized by helper methods.
 
 ### `MobSpawnConfig`
 
@@ -218,20 +219,28 @@ Handles three runtime events:
 Important ordering: selected Handcrafted storage returns before the encounter
 lock path, so it is not locked by this implementation.
 
-### `HordeAtmosphereSyncEvents`
+### Local horde services
 
-Source: [`HordeAtmosphereSyncEvents.java`](../src/main/java/io/github/gev414/rotwire/event/HordeAtmosphereSyncEvents.java)
+Sources: [`LocalHordeManager.java`](../src/main/java/io/github/gev414/rotwire/horde/LocalHordeManager.java),
+[`LocalHordeSavedData.java`](../src/main/java/io/github/gev414/rotwire/horde/LocalHordeSavedData.java),
+[`LocalHorde.java`](../src/main/java/io/github/gev414/rotwire/horde/LocalHorde.java),
+[`HordeEventCompatibility.java`](../src/main/java/io/github/gev414/rotwire/horde/HordeEventCompatibility.java),
+[`LocalHordeCommands.java`](../src/main/java/io/github/gev414/rotwire/horde/LocalHordeCommands.java),
+[`HordePressureMath.java`](../src/main/java/io/github/gev414/rotwire/horde/HordePressureMath.java)
 
-Server adapter for The Hordes state. Once per second it derives a compact
-`HordeAtmospherePayload` per online player. A last-sent map suppresses identical
-packets. Login forces an initial payload; logout removes that player's cache;
-server stop clears all transient state.
-
-Direct dependencies: The Hordes `HordeEventConfig`, `HordeSavedData`, and
-per-player `HordeEvent`; NeoForge `PacketDistributor`.
-
-No state from this class is durable or authoritative. Its cache exists only to
-reduce network traffic.
+The manager converts weather-adjusted attention events inside mapped city
+footprints into short-lived combat pressure. The saved-data service owns pressure,
+cooldowns, and logical horde controllers. Loaded zombies are projections with
+a materialization epoch, preventing old unloaded members from duplicating a
+new projection. Sight and fresh noise refresh pursuit confidence; quiet time
+moves the group through search and dispersal. Camp selection requires the
+pursued player inside a capture radius, while siege commitment separately
+requires the controller anchor inside the warning radius.
+`HordeEventCompatibility` sets only The Hordes' event-enable value false at
+logical-server startup; its separate infection configuration and capability
+remain authoritative.
+The permission-level-2 `horde status` command exposes pressure, cooldown, phase,
+strength, and confidence without mutating the controller.
 
 ### `ModCreativeTabEvents`
 
@@ -694,7 +703,7 @@ settlement record for its `CityZoneKey`. The first complete camp becomes the
 fixed primary hub; later radios in that city become relays. It exposes the
 server-authoritative naming, Camp Hub upgrade, physical stockpile scan and
 consumption, population, fast-travel discovery and ration withdrawal, live
-siege scheduling, and radio-status operations.
+siege state, incoming-horde target discovery, and radio-status operations.
 
 `SettlementTravelManager` accepts travel requests only beside an active Camp
 Radio, requires three living survivors and an online fixed primary hub at both
@@ -710,8 +719,11 @@ skips malformed individual entries when loading.
 `SettlementSiegeManager` advances `CALM`, `WARNING`, `ACTIVE`, and `RECOVERY`
 for named, online Camp Hubs with at least three living survivors. It never
 force-loads chunks: active assault spawns and stockpile raids require a nearby
-player, and spawn candidates must be in entity-ticking chunks. Siege mobs
-receive a persisted camp objective consumed by
+player, and spawn candidates must be in entity-ticking chunks. Automatic entry
+uses `beginIncomingSiege`; `CALM` has no interval deadline, while operator test
+commands remain available. Incoming pursuit members are adopted into the
+settlement group before the warning countdown proceeds. Siege mobs receive a
+persisted camp objective consumed by
 `CoordinatedHostileAi`; a living target becomes `HUNT`, otherwise the camp is
 an `ASSAULT` objective. `CoordinatedHostileGoal` owns the approach, melee,
 segmented long-distance paths, and tagged progressive breaching without a
@@ -933,28 +945,22 @@ normal collection already ran before status is requested.
 
 Source: [`ModPayloads.java`](../src/main/java/io/github/gev414/rotwire/network/ModPayloads.java)
 
-Registers protocol version string `5` and seven play-phase payloads:
+Registers protocol version string `7` and nine play-phase payloads:
 
 | Payload ID | Direction | Handler |
 |---|---|---|
-| `rotwire:horde_atmosphere` | server to client | update transient fog state |
 | `rotwire:city_status` | server to client | update the radio-linked QuestScreen panel |
 | `rotwire:survival_status` | server to client | update load and stealth HUD state |
 | `rotwire:weather_forecast` | server to client | update the radio `WX` drawer |
 | `rotwire:weather_exposure` | server to client | update the contaminated-weather warning |
 | `rotwire:courier_choice_open` | server to client | open choice screen |
+| `rotwire:settlement_travel_open` | server to client | open settlement destination selection |
 | `rotwire:courier_choice_select` | client to server | validate and apply choice |
+| `rotwire:settlement_name` | client to server | validate and apply the primary settlement name |
+| `rotwire:settlement_travel_select` | client to server | validate and begin settlement travel |
 
 Changing field encoding or compatibility may require a protocol version change.
 Keep handlers side-safe.
-
-### `HordeAtmospherePayload`
-
-Source: [`HordeAtmospherePayload.java`](../src/main/java/io/github/gev414/rotwire/network/HordeAtmospherePayload.java)
-
-Record containing two booleans and two variable-length integers. Its handler
-replaces `HordeAtmosphereState`. Day length and start time are normalized again
-inside the client snapshot, providing defense against invalid values.
 
 ### `CourierChoiceOpenPayload`
 
@@ -1016,13 +1022,13 @@ Source: [`ClientModEvents.java`](../src/main/java/io/github/gev414/rotwire/clien
 
 Client-only automatic event subscriber. It:
 
-- attaches fog rendering and logout cleanup at client setup;
+- attaches transient-state logout cleanup at client setup;
 - registers `BruteRenderer`;
 - registers a small `ThrownItemRenderer` for the Brute rock;
 - binds the Camp Hub and Quartermaster Cache menu screens;
 - tints the suppressant's base model layer regeneration pink (`0xCD5CAB`);
-- renders the survival HUD, radio Horde Watch, weather drawer, and contaminated
-  vignette, and clears transient state at logout/screen close.
+- renders the survival HUD, city/weather drawers, and contaminated vignette,
+  and clears transient state at logout/screen close.
 
 Its `Dist.CLIENT` restriction prevents dedicated-server classloading failures.
 
@@ -1038,41 +1044,6 @@ met. The travel screen renders the server-provided operational destinations,
 distance, and food price. The storage screen renders the 27 cache slots and
 player inventory in the same field-terminal visual language; none of these
 screens makes authorization or gameplay decisions.
-
-### `HordeAtmosphereState`
-
-Source: [`HordeAtmosphereState.java`](../src/main/java/io/github/gev414/rotwire/client/HordeAtmosphereState.java)
-
-Thread-visible transient holder using a volatile immutable `Snapshot`. The
-inactive default is no horde, 24,000-tick day, 18,000 start. Snapshot
-construction clamps day length to at least one and start time into the day.
-Logout resets to default.
-
-### `HordeAtmosphereFog`
-
-Source: [`HordeAtmosphereFog.java`](../src/main/java/io/github/gev414/rotwire/client/HordeAtmosphereFog.java)
-
-Pure math service, intentionally separated for unit testing.
-
-`strength` returns:
-
-- zero on a non-horde day;
-- one during an active horde;
-- otherwise a smoothstep value during the configured interval before start;
-- zero before the interval, at/after start when not active, or with zero fade.
-
-`blendTowardCloserPlane` clamps strength and interpolates only toward the
-smaller of current/target distance. This avoids undoing denser fog from another
-source.
-
-### `HordeAtmosphereClientEvents`
-
-Source: [`HordeAtmosphereClientEvents.java`](../src/main/java/io/github/gev414/rotwire/client/HordeAtmosphereClientEvents.java)
-
-Consumes render-fog events only when enabled, using terrain fog, no fluid fog,
-and an Overworld client level. It computes strength, clamps configured near
-against far, blends both planes, cancels the event only when it changed a
-distance, and writes the new planes. Logout resets transient state.
 
 ### `CourierChoiceClient`
 
@@ -1095,11 +1066,10 @@ are not transmitted, so enchantments/custom data would not be visible before
 choice even though the server would deliver them. Expanding choice manifests to
 component-rich stacks should be accompanied by a protocol/UI design change.
 
-### Survival and radio HUD clients
+### Survival HUD clients
 
 Sources: [`SurvivalStatusClient.java`](../src/main/java/io/github/gev414/rotwire/client/SurvivalStatusClient.java),
 [`InventoryEncumbranceClient.java`](../src/main/java/io/github/gev414/rotwire/client/InventoryEncumbranceClient.java),
-[`RadioHordeStatusClient.java`](../src/main/java/io/github/gev414/rotwire/client/RadioHordeStatusClient.java),
 [`RadioClock.java`](../src/main/java/io/github/gev414/rotwire/client/RadioClock.java)
 
 `SurvivalStatusClient` renders the load tier, quiet/exposed state, and
@@ -1107,10 +1077,8 @@ suspicion bar from the latest server payload. `InventoryEncumbranceClient`
 anchors a compact weight glyph, numeric load, and segmented tier bar to the
 vanilla player inventory; its hover tooltip lists the live server thresholds
 and penalties. It follows recipe-book layout shifts and hides behind the
-full-width narrow-screen recipe book. `RadioHordeStatusClient` renders
-only while a radio-opened FTB Quests session owns a city-status snapshot. It
-uses the existing authoritative horde snapshot and `RadioClock`'s pure
-Minecraft-tick-to-24-hour conversion; it does not calculate a countdown.
+full-width narrow-screen recipe book. `RadioClock` provides pure
+Minecraft-tick-to-24-hour conversion for the weather forecast drawer.
 
 ### Weather presentation clients
 
@@ -1300,8 +1268,8 @@ offline players do not retain exposure.
 | Radio block/network | yes | no | opens book | no | no | block assets/recipe/loot |
 | Quest submission | yes | no | direct API | no | no | bundled SNBT |
 | Courier delivery | yes | via neither | direct reward hook | no | no | manifests/translations |
-| Horde atmosphere | yes | no | no | direct API | no | translations not required |
-| Stealth/encumbrance | targets, attributes, sound/block/damage events | no | radio screen context | horde capability bypass | no | entity/item tags, HUD translations |
-| Weather forecast/hazard | Overworld weather, damage, `SavedData` | no | radio screen context | deterministic horde-day guard | no | damage type, translations |
+| Local hordes | entities, sound/death/tick events, `SavedData` | city-zone lookup | no | no | no | messages |
+| Stealth/encumbrance | targets, attributes, sound/block/damage events | pressure source context | radio screen context | horde capability bypass | no | entity/item tags, HUD translations |
+| Weather forecast/hazard | Overworld weather, damage, `SavedData` | no | radio screen context | no | no | damage type, translations |
 | Infection medicine | yes | no | no | direct API/packet | no | models, translations, loot |
 | Handcrafted storage loot | yes | generated placement context | no | no | block IDs/entities | chest loot table |

@@ -15,7 +15,7 @@ Rotwire owns:
 - persistent delayed courier rewards and choice delivery UI;
 - the Radio Transmitter block and its calibration state;
 - infection cure/suppressant items integrated with The Hordes;
-- pre-horde client fog derived from The Hordes' authoritative server state;
+- persistent per-city pressure and event-driven pursuit hordes;
 - carried-weight tiers, movement penalties, infected stealth awareness, and
   noise-driven investigation;
 - deterministic persisted weather plans, two-day radio forecasts, and
@@ -23,7 +23,7 @@ Rotwire owns:
 - natural-spawn depth restrictions for skeleton-family mobs and creepers;
 - bounded daylight-capable surface zombies with separate urban and wilderness
   population tiers;
-- radio Horde Watch presentation derived from the same horde snapshot;
+- pursuit-horde handoff into operational settlement sieges;
 - one-time stocking of selected world-generated Handcrafted storage blocks;
 - packaged quest defaults, loot, world-generation data, recipes, and in-game
   Patchouli documentation.
@@ -31,7 +31,7 @@ Rotwire owns:
 Rotwire deliberately does not own:
 
 - Lost Cities terrain and building generation;
-- The Hordes' event calendar, infection model, or horde spawning;
+- The Hordes' infection model or infected-player conversion;
 - FTB Quests' quest graph, team progress store, or quest-book UI;
 - PointBlank gun mechanics;
 - Waystones travel mechanics;
@@ -108,10 +108,10 @@ Confusing the buses is a common NeoForge maintenance error.
 | Bus | Used for | Rotwire examples |
 |---|---|---|
 | Mod event bus | Registration and lifecycle tied to mod loading | deferred registries, entity attributes, payload handlers, common/client setup |
-| NeoForge event bus | Runtime game events | server ticks, living deaths, block interaction/placement, login/logout, fog rendering |
+| NeoForge event bus | Runtime game events | server ticks, living deaths, block interaction/placement, login/logout, sound and weather events |
 
 `ClientModEvents` uses an automatic client-only event-bus subscriber. During
-client setup it adds fog and logout listeners to the runtime NeoForge bus.
+client setup it adds logout cleanup to the runtime NeoForge bus.
 Server classes must not directly initialize client-only Minecraft classes.
 
 ### Static lifecycle state
@@ -121,8 +121,8 @@ The following transient static families are lifecycle-sensitive:
 - `EncounterManager.ticksUntilUpdate` throttles encounter scans.
 - `DeliveryManager.ticksUntilUpdate` throttles courier notifications and is
   reset on server stop.
-- `HordeAtmosphereSyncEvents.LAST_SENT` and `ticksUntilSync` are a transient
-  packet deduplication cache and are cleared on logout/server stop.
+- `LocalHordeManager.ticksUntilUpdate` throttles pursuit updates and is reset
+  on server stop; durable pressure and pursuit state remains in `SavedData`.
 - `EncumbranceManager`, `AwarenessManager`, `CoordinatedHostileAi`, and
   `SurvivalStatusSync` keep only recalculation caches, suspicion/alert timers,
   transient intent/action state, path budgets, and packet deduplication state.
@@ -146,11 +146,10 @@ remain separate authority domains.
 | Courier contents, timer, mailbox | Server `SavedData` | Shows messages and choice screen |
 | Courier choice | Server validates delivery, ownership, readiness, index, and radio range | Sends requested index |
 | Infection medicine | Server | Plays ordinary item/effect presentation |
-| Horde schedule | The Hordes on server | Receives compact atmospheric snapshot |
+| City pressure and pursuit hordes | Rotwire server `SavedData` | Renders ordinary world entities and messages |
 | Weight, quiet state, suspicion, attention radii | Server survival services | Renders the latest compact HUD snapshot |
-| Radio horde-day/active state | The Hordes on server | Renders existing horde snapshot only during a radio quest session |
+| Settlement horde advisory and siege state | Rotwire server settlement services | Receives messages and existing menu state |
 | Weather schedule and exposure | Rotwire server weather services | Renders the radio forecast and warning vignette |
-| Fog distance | Client config and renderer | Computes and applies presentation only |
 
 The courier choice path is the clearest security example. The client receives a
 delivery UUID and display item IDs, then sends a selected index. The server does
@@ -276,6 +275,16 @@ Spawned zombies carry only an origin marker used for the appropriate transient
 cap and otherwise use ordinary mob despawning. Vanilla zombie placement is
 never replaced or rejected, so natural underground spawning remains intact.
 
+#### Local horde state
+
+`LocalHordeSavedData` is stored server-wide under `rotwire_local_hordes`. Its
+city-keyed pressure entries persist the current value, lazy-decay timestamp,
+cooldown, and active controller ID. Logical hordes persist their source city,
+target player, last known and anchor positions, remaining strength, pursuit or
+search state, settlement candidate, and materialization epoch. The epoch is
+copied to physical members and is the authority used to reject stale unloaded
+projections after rematerialization.
+
 ### 5.6 Settlement world state
 
 `SettlementSavedData` is stored server-wide under `rotwire_settlements` and is
@@ -300,8 +309,10 @@ total and prepared partial-food portions are persisted for the UI while the
 containers retain unconsumed food. `SettlementManager` processes daily
 per-population hunger-point consumption from the Overworld clock and persists
 the last processed day to prevent double charging after a restart. The same
-20-tick settlement tick advances the operational-settlement siege state,
-spawns only in loaded camp-adjacent chunks, and makes physical stockpile raids.
+20-tick settlement tick advances warning/active/recovery state after an
+arriving local horde commits to the camp, spawns only in loaded camp-adjacent
+chunks, and makes physical stockpile raids. CALM settlements no longer create
+interval deadlines.
 
 `SettlementTravelManager` discovers same-dimension operational settlements
 from the server-wide store. Any active connected primary or relay radio may be
@@ -333,10 +344,6 @@ sets are in-memory presentation state; they are rebuilt from interaction and
 tracking and cleared on death/removal.
 
 ### 5.9 Transient client state
-
-`HordeAtmosphereState` contains only the most recent payload snapshot. It is
-reset when the client logs out and is never saved. The Hordes remains the
-durable and authoritative source.
 
 `CityStatusClient` likewise holds only the latest radio status snapshot. It is
 shown only while the FTB Quests screen is open, starts collapsed as a compact
@@ -557,28 +564,40 @@ failed turn-in.
    nutrition from a whole item.
 8. Dismantling the radio drops all cached stacks and installed module items.
 
-### 6.6 Horde atmosphere synchronization
+### 6.6 Local pressure, pursuit, and siege handoff
 
 ```mermaid
 flowchart LR
-    H["The Hordes config and player HordeSavedData"] --> S["HordeAtmosphereSyncEvents"]
-    S -->|"changed snapshot, at most once/second"| P["horde_atmosphere payload"]
-    P --> C["HordeAtmosphereState"]
-    C --> F["HordeAtmosphereFog"]
-    CFG["Client fog config"] --> F
-    F --> R["RenderFog event distances"]
+    N["Weather-adjusted attention event"] --> P["Short-lived city combat pressure"]
+    D["Mapped city danger"] --> P
+    P -->|"threshold"| H["Logical pursuit horde"]
+    H --> M["Loaded-area zombie projection"]
+    S["Sight or fresh noise"] --> H
+    Q["Quiet, unseen time"] --> X["Search last known position"]
+    H --> Q
+    H -->|"controller reaches camp perimeter"| W["Settlement WARNING"]
+    W --> A["Existing ACTIVE siege"]
 ```
 
-The server snapshot contains only `hordeDay`, `active`, `dayLength`, and
-`hordeStartTime`. In non-Overworld dimensions or when The Hordes event is
-disabled, both booleans are false. Command-only mode treats only an active
-event as a horde day.
+`AttentionManager` forwards its effective range after weather masking. Only a
+mapped city containing the source position receives pressure; the broader
+infected-health influence perimeter is not used. `LocalHordeSavedData` lazily
+applies rapid quiet decay and creates at most one logical horde per city when
+concentrated noise crosses the threshold.
 
-The client computes a smoothstep fade from `start - fadeDuration` to the event
-start. Active events use full strength immediately. It only moves fog planes
-closer; it never expands fog distance imposed by Minecraft, another mod, or the
-environment. The handler applies only to terrain fog with no fluid fog in the
-Overworld.
+`LocalHordeManager` projects the controller into real zombies only in loaded,
+entity-ticking chunks. Sight or a later attention event refreshes confidence.
+Quiet time moves the group to a bounded last-known-position search and then
+dispersal. A materialization epoch rejects older unloaded members after the
+logical group has been projected elsewhere, avoiding duplicate hordes without
+force-loading their old chunks.
+
+Entering a camp capture radius selects an operational settlement candidate but
+does not alter siege state. The controller anchor must enter the advisory and
+warning radii. At the warning radius, loaded members receive the existing
+settlement and assault tags, the logical horde resolves into cooldown, and the
+normal warning/active/recovery lifecycle takes ownership. CALM settlements no
+longer schedule an interval attack.
 
 ### 6.7 Handcrafted storage stocking
 
@@ -627,11 +646,11 @@ flowchart LR
     W --> M["Movement-speed modifier"]
     W --> Q["Light + crouched + no recent loud action"]
     Q --> A["Progressive view-cone suspicion"]
-    H["The Hordes capability"] --> B["Bypass target suppression"]
+    LH["Local horde marker"] --> B["Bypass quiet-target suppression"]
     G["PointBlank resolved fire sound"] --> N["Attention radius"]
     D["Melee / durable block break"] --> N
     N --> Z["Coordinated INVESTIGATE intent"]
-    H --> C["Coordinated HUNT intent"]
+    LH --> C["Coordinated HUNT intent"]
     Z --> C["Single movement/action owner"]
     A --> P["Survival status payload"]
     W --> P
@@ -640,8 +659,10 @@ flowchart LR
 The server recalculates weight and owns the movement modifier. A quiet player
 is protected only from automatic target promotion; line of sight inside an
 infected's view cone accumulates suspicion, and close sight detects
-immediately. Existing targets receive configured memory. Horde-spawned mobs
-bypass this filter and remain controlled by The Hordes' native tracking goal.
+immediately. Existing targets receive configured memory. Local pursuit-horde
+members bypass this filter and remain controlled by Rotwire's durable horde
+controller. Legacy The Hordes-spawned mobs retain their native target handling
+for compatibility, although its calendar event is disabled by Rotwire.
 
 PointBlank shots are recognized from the resolved server sound and active
 attachment set. Suppressed fire uses a 12-block direct investigation and
@@ -670,8 +691,8 @@ fence or gate. After either shared evidence from distinct blocked infected or
 four persistent failures from one infected, the same target-scoped group may
 open the guarded all-solid-block structural lane. The target anchor is snapped
 to an eight-block grid so a moving player does not fracture group memory.
-Building-encounter and
-Horde-event mobs can breach by default; ambient mobs cannot. On coordinated
+Building-encounter and local-horde mobs can breach by default; ambient mobs
+cannot. On coordinated
 entities, the compatibility adapter removes ZombieTactics mining and
 marker-movement goals so the two systems never own `MOVE` simultaneously. It
 also disables ZombieTactics' global collision-climbing boost, preventing a
@@ -759,7 +780,7 @@ present.
 | Patchouli 1.21.1-93+ | required, load after | no direct Java API | `assets/rotwire/patchouli_books` and a starter book stack | Survivor's Field Manual |
 | PointBlank 2.2.0+ | required, load after | direct gun, sound-feature, and attachment API | recipes, quest icons/objectives, loot, manual | firearms progression and shot attention |
 | Tough As Nails 10.1.0.13+ | required, load after | no direct Java API | starter loot, delivery loot, manual | survival progression |
-| The Hordes 1.6.3c to <1.7 | required, load after | direct config, saved-data, capability, effect, packet imports | manual and loot context | horde fog and infection medicine |
+| The Hordes 1.6.3c to <1.7 | required, load after | direct event config, infection capability, effect, and packet imports | manual and loot context | calendar-event suppression and infection medicine |
 | Waystones 21.1.36+ | required, load after | no direct Java API | recipe overrides, advancement overrides, loot, manual | travel progression |
 | FTB Quests 2101.1.27 to <2102 | required, load after | direct tasks, rewards, events, open-book message | bundled SNBT, theme/lang assets | Survivor Network and courier |
 

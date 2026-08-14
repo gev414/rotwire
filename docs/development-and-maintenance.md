@@ -160,7 +160,7 @@ starter items, and all manual pages in-game.
 |---|---|
 | `EncounterSelectionTest` | deterministic keying, inclusive target range, safe invariants, dimension participation |
 | `BuildingEncounterTest` | state transitions and serialization of boss state/UUID; safe state |
-| `HordeAtmosphereFogTest` | fade timing, active state, and never-expanding fog planes |
+| `HordePressureMathTest` | noise/danger gain, quiet decay, and bounded danger-scaled group size |
 | `InfectionMedicineItemTest` | suppressant extension and cap arithmetic |
 | `DeliveryCategoryTest` | tag mapping, serialization, fallback behavior |
 | `QuestDefaultsResourceTest` | installed default resources and listed manifest resources exist |
@@ -177,7 +177,8 @@ Current tests do not prove:
 - FTB task/reward hook behavior against a live quest graph;
 - inventory insertion/atomic submission in a running server;
 - network protocol and choice screen interaction;
-- The Hordes capability/packet integration;
+- The Hordes infection capability/packet integration and calendar-event
+  suppression;
 - JSON/SNBT semantic validity against all installed mods;
 - model, texture, UI, Patchouli, or world-generation appearance.
 

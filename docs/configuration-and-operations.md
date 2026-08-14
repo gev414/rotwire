@@ -6,23 +6,22 @@ the persistent files that must be protected during upgrades or recovery.
 
 ## 1. Configuration file ownership
 
-Rotwire registers eight NeoForge configuration files:
+Rotwire registers eight NeoForge server configuration files:
 
 | File | NeoForge type | Effective location | Authority |
 |---|---|---|---|
 | `rotwire-encounters.toml` | server | a world's `serverconfig` directory | logical server |
 | `rotwire-radio-quests.toml` | server | a world's `serverconfig` directory | logical server |
 | `rotwire-city-operations.toml` | server | a world's `serverconfig` directory | logical server |
+| `rotwire-local-hordes.toml` | server | a world's `serverconfig` directory | logical server |
 | `rotwire-settlements.toml` | server | a world's `serverconfig` directory | logical server |
 | `rotwire-mobs.toml` | server | a world's `serverconfig` directory | logical server |
 | `rotwire-survival.toml` | server | a world's `serverconfig` directory | logical server |
 | `rotwire-weather.toml` | server | a world's `serverconfig` directory | logical server |
-| `rotwire-client.toml` | client | instance `config` directory | each client |
 
 For a local development world, server config is typically under
 `run/saves/<world>/serverconfig`. On a dedicated server it is typically under
-`<world>/serverconfig`. Client config is per installation, so players may choose
-different fog presentation without changing server gameplay.
+`<world>/serverconfig`.
 
 NeoForge creates files from defaults when missing. Stop the server before
 editing world server config unless a supported config reload path is known;
@@ -175,7 +174,36 @@ Read [City operations](city-operations.md) before changing progression values
 on an established world. Street zombies are ordinary despawning mobs and do
 not add persistent city or encounter records.
 
-## 4.1 Settlement config
+## 4.1 Local horde config
+
+File: `rotwire-local-hordes.toml`
+
+Section: `[localHordes]`, with `[localHordes.pressure]`,
+`[localHordes.pursuit]`, and `[localHordes.settlementHandoff]`.
+
+| Key | Default | Meaning |
+|---|---:|---|
+| `enabled` | `true` | Master switch for city pressure and pursuit controllers |
+| `pressure.threshold` | `100` | Short-lived local combat pressure required to form a horde |
+| `pressure.gainPerAttentionBlock` | `0.035` | Pressure for each block of weather-adjusted attention range; an ordinary unsuppressed shot adds `3.36` at danger zero |
+| `pressure.dangerGainMultiplierPerLevel` | `0.05` | Additional gain multiplier for every mapped city danger level |
+| `pressure.quietDecayPerMinute` | `200` | Quiet decay; enough to clear a full default pressure meter in 30 seconds |
+| `pressure.cooldownTicks` | `24000` | Per-city cooldown after dispersal or settlement handoff |
+| `pursuit.tickInterval` | `20` | Controller update cadence |
+| `pursuit.trackingConfidenceTicks` / `searchDurationTicks` | `1200` / `1200` | Quiet tracking memory and last-known-position search time |
+| `pursuit.rematerializeDelayTicks` | `200` | Delay before an unloaded logical horde can project a new epoch near its target |
+| `pursuit.baseGroupSize` / `groupSizePerDangerLevel` / `maximumGroupSize` | `8` / `1` / `24` | Danger-scaled bounded strength |
+| `pursuit.minimumSpawnDistance` / `maximumSpawnDistance` | `48` / `72` | Loaded outdoor materialization annulus around the last known position |
+| `pursuit.spawnPositionAttempts` | `24` | Surface candidates tested per member |
+| `settlementHandoff.captureRadius` | `64` | Player distance that exposes an operational camp as a candidate |
+| `settlementHandoff.advisoryRadius` / `warningRadius` | `192` / `128` | Horde-controller distances for radio advisory and siege commitment |
+
+Pressure and active controllers are saved in `rotwire_local_hordes`. They do
+not load chunks. Disabling the system leaves saved entries intact but stops
+updates and new materialization. See [Event-driven local hordes](local-hordes.md)
+for lifecycle and migration details.
+
+## 4.2 Settlement config
 
 File: `rotwire-settlements.toml`
 
@@ -231,9 +259,10 @@ Section: `[settlements.sieges]`
 
 | Key | Default | Meaning |
 |---|---:|---|
-| `enabled` | `true` | Master switch; disabling it clears future schedules |
+| `enabled` | `true` | Master switch; disabling it cancels active/future siege state |
 | `minimumPopulation` | `3` | Named active primary hubs need this many survivors to become operational |
-| `intervalTicks` / `warningTicks` / `durationTicks` / `recoveryTicks` | `72000` / `12000` / `6000` / `6000` | Calm interval and the warning, assault, and recovery phases |
+| `intervalTicks` | `72000` | Legacy compatibility value; no longer starts automatic sieges |
+| `warningTicks` / `durationTicks` / `recoveryTicks` | `12000` / `6000` / `6000` | Arriving-horde warning, active assault, and recovery phases |
 | `spawnIntervalTicks` / `zombiesPerWave` / `nearbyCap` | `600` / `24` / `72` | Thirty-second horde-scale surge cadence, attempted wave size, and siege-only local maximum |
 | `minimumSpawnDistance` / `maximumSpawnDistance` | `90` / `100` | Outdoor spawn annulus around the main tent |
 | `fragileBreachTicks` / `standardBreachTicks` / `reinforcedBreachTicks` | `40` / `100` / `200` | Progressive obstacle-breaking time for ordinary tagged defenses |
@@ -482,9 +511,8 @@ Permission-level-2 operators can exercise the complete system with
 accepts Minecraft `t`, `s`, and `d` suffixes.
 
 The vignette's size, opacity, colors, pulse, and fade speed are client source
-constants in `WeatherExposureClient`; they are not exposed in
-`rotwire-client.toml`. Changing them requires rebuilding and distributing the
-client JAR, but does not alter server hazard balance.
+constants in `WeatherExposureClient`. Changing them requires rebuilding and
+distributing the client JAR, but does not alter server hazard balance.
 
 ## 7. Mob spawning config
 
@@ -554,27 +582,6 @@ daylight surface zombies continue roaming while retaining ordinary fire and
 lava vulnerability. Changing that setting to true makes open-sky zombies burn
 normally after spawning.
 
-## 8. Client horde-atmosphere config
-
-File: `rotwire-client.toml`
-
-Section: `[hordeAtmosphere]`
-
-| Key | Type/range | Default | Effect |
-|---|---|---:|---|
-| `enabled` | boolean | `true` | Master client-only fog toggle |
-| `fadeDurationTicks` | 0 to 72,000 | `12,000` | Duration before The Hordes' start time over which fog fades in |
-| `targetNearPlane` | 0 to 1,024 | `24.0` | Desired full-strength fog start distance |
-| `targetFarPlane` | 1 to 4,096 | `96.0` | Desired full-strength fog end distance |
-
-If near is configured beyond far, the renderer uses far for both at most. Fog
-planes are only moved closer than their current values, so weather, fluids, and
-other fog-producing mods retain denser fog.
-
-This config does not change The Hordes schedule. Server payloads use The Hordes'
-`dayLength`, `hordeStartTime`, enabled state, command-only mode, and per-player
-horde state.
-
 ## 9. Persistent files
 
 Back up the world before changing or recovering these files.
@@ -612,6 +619,17 @@ Contains mapped city footprints or capped fallback sectors, unique cleared
 building keys, and active FTB city-operation bindings. Removing it forgets
 city progress and can cause existing operations to lose their recorded city
 baseline. Back it up with the encounter repository.
+
+### Local horde data
+
+Logical name: `rotwire_local_hordes`
+
+Typical file: `<world>/data/rotwire_local_hordes.dat`
+
+Contains decaying pressure, cooldowns, and any logical pursuit controller for
+every affected mapped city. Removing it clears current pressure and pursuit
+state; physical members from a removed controller are rejected when their
+chunks next load. Back it up with city and settlement state.
 
 ### Settlement state
 
@@ -693,7 +711,9 @@ After installation or upgrade, verify at least:
 11. A Brute has the correct size, boss bar, rock attack, splash, loot, and death
     completion behavior.
 12. Cure/suppressant behavior matches The Hordes and synchronizes visibly.
-13. Scheduled horde fog fades on the client and resets after logout/event.
+13. City attention raises local pressure, creates a pursuing horde at the
+    configured threshold, and lets a quiet player escape after pursuit and
+    search confidence expire.
 14. Generated Handcrafted storage stocks once while player-placed storage does
     not receive free loot.
 15. Patchouli categories/entries and FTB quest strings/icons render correctly.
@@ -830,16 +850,15 @@ and the player remains within a calibrated radio's range when clicking. The
 server rejects stale screens, wrong owners, early deliveries, invalid UUIDs,
 and out-of-range indices without trusting the client.
 
-### Horde fog is absent
+### City noise never forms a horde
 
-- Client config must be enabled.
-- Player must be in the Overworld.
-- Render mode must be terrain fog with no fluid fog.
-- The Hordes event must be enabled server-side.
-- The server's per-player state must report horde day or active event.
-- Current day time must fall inside the pre-event fade interval, unless active.
-- Another source may already impose closer fog; Rotwire never pushes it
-  farther away.
+- Confirm `localHordes.enabled` in `rotwire-local-hordes.toml`.
+- The noise source must be inside an already mapped city footprint.
+- Check pressure threshold, decay, and per-attention-block values.
+- A city with an active controller or post-resolution cooldown will not form a
+  second group.
+- Peaceful difficulty or `doMobSpawning=false` prevents physical projection,
+  although the logical controller remains saved until it loses confidence.
 
 ### Forecast and actual weather disagree
 

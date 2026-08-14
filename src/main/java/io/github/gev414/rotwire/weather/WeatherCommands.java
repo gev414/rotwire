@@ -5,6 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.gev414.rotwire.config.WeatherConfig;
 import io.github.gev414.rotwire.mob.ai.InfectedAiCommands;
+import io.github.gev414.rotwire.horde.LocalHordeCommands;
 import io.github.gev414.rotwire.settlement.SettlementSiegeCommands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -40,6 +41,7 @@ public final class WeatherCommands {
                                         )
                         )
                         .then(SettlementSiegeCommands.branch())
+                        .then(LocalHordeCommands.branch())
                         .then(InfectedAiCommands.branch())
         );
     }

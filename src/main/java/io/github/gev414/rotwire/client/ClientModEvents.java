@@ -48,12 +48,6 @@ public final class ClientModEvents {
     public static void clientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             NeoForge.EVENT_BUS.addListener(
-                    HordeAtmosphereClientEvents::onRenderFog
-            );
-            NeoForge.EVENT_BUS.addListener(
-                    HordeAtmosphereClientEvents::onLoggingOut
-            );
-            NeoForge.EVENT_BUS.addListener(
                     ClientModEvents::onLoggingOut
             );
         });
@@ -147,10 +141,6 @@ public final class ClientModEvents {
                 event.getGuiGraphics(),
                 event.getMouseX(),
                 event.getMouseY()
-        );
-        RadioHordeStatusClient.render(
-                event.getScreen(),
-                event.getGuiGraphics()
         );
         WeatherForecastClient.render(
                 event.getScreen(),

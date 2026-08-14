@@ -26,8 +26,8 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Horde Exception",
-      "text": "Horde-spawned infected always know their assigned survivor and have no suspicion window. A Radio Transmitter's Survivor Network screen shows HORDE DAY, active-horde state, and the current 24-hour world time. The warning fog still follows its normal schedule."
+      "title": "Pursuit Hordes",
+      "text": "A local horde keeps hunting while it has tracking confidence. Break sight and stop making noise to drain that confidence; it then searches the last place it knew you were. Returning fire refreshes the trail. Do not run toward an operational camp unless you intend to defend it."
     }
   ]
 }

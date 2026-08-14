@@ -503,7 +503,7 @@ participate in city scaling, stealth awareness, both, or neither.
 - `message.rotwire.delivery.*`;
 - `message.rotwire.infection.*`;
 - `screen.rotwire.courier_choice.*`;
-- `screen.rotwire.radio_horde.*`;
+- `message.rotwire.horde.*` for pursuit and settlement advisories;
 - `hud.rotwire.encumbrance.*` and `hud.rotwire.stealth.*`;
 - `screen.rotwire.weather.*` and `hud.rotwire.weather.*`;
 - `tooltip.rotwire.encumbrance.*`;

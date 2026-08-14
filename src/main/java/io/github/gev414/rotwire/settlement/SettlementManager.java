@@ -4,11 +4,13 @@ import io.github.gev414.rotwire.city.CityZoneKey;
 import io.github.gev414.rotwire.config.SettlementConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.monster.Zombie;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
-import java.util.Optional;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -336,6 +338,29 @@ public final class SettlementManager {
                 level,
                 cityZone
         );
+    }
+
+    public static List<SettlementThreatTarget> threatTargets(
+            net.minecraft.server.MinecraftServer server
+    ) {
+        return SettlementSavedData.get(server).threatTargets();
+    }
+
+    public static boolean announceIncomingHorde(
+            ServerLevel level,
+            CityZoneKey cityZone
+    ) {
+        return SettlementSavedData.get(level.getServer())
+                .announceIncomingHorde(level, cityZone);
+    }
+
+    public static boolean beginIncomingSiege(
+            ServerLevel level,
+            CityZoneKey cityZone,
+            Collection<Zombie> zombies
+    ) {
+        return SettlementSavedData.get(level.getServer())
+                .beginIncomingSiege(level, cityZone, zombies);
     }
 
     public static void markRadioDestroyed(

@@ -126,14 +126,22 @@ public final class PointBlankAttention {
             ItemStack stack,
             SoundEvent playedSound
     ) {
-        if (!(stack.getItem() instanceof GunItem)) {
+        if (!(stack.getItem() instanceof GunItem gun)) {
             return false;
         }
         SoundFeature.SoundDescriptor descriptor =
                 SoundFeature.getFireSoundAndVolume(stack);
-        return descriptor != null
+        if (descriptor != null
                 && descriptor.soundSupplier() != null
-                && playedSound.equals(descriptor.soundSupplier().get());
+                && playedSound.equals(descriptor.soundSupplier().get())) {
+            return true;
+        }
+
+        // PointBlank uses this base sound whenever the held gun has no
+        // enabled SoundFeature override. It is still a real firearm shot and
+        // must contribute attention and local city pressure.
+        SoundEvent baseFireSound = gun.getFireSound();
+        return baseFireSound != null && playedSound.equals(baseFireSound);
     }
 
     private static boolean looksLikeSuppressor(String value) {

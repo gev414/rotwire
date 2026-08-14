@@ -7,7 +7,7 @@ import io.github.gev414.rotwire.city.InfectedCityScaling;
 import io.github.gev414.rotwire.combat.KnockbackManager;
 import io.github.gev414.rotwire.config.CityOperationsConfig;
 import io.github.gev414.rotwire.config.EncounterConfig;
-import io.github.gev414.rotwire.config.HordeAtmosphereConfig;
+import io.github.gev414.rotwire.config.LocalHordeConfig;
 import io.github.gev414.rotwire.config.MobSpawnConfig;
 import io.github.gev414.rotwire.config.RadioQuestConfig;
 import io.github.gev414.rotwire.config.SettlementConfig;
@@ -16,11 +16,12 @@ import io.github.gev414.rotwire.config.WeatherConfig;
 import io.github.gev414.rotwire.entity.ModEntities;
 import io.github.gev414.rotwire.effect.ModEffects;
 import io.github.gev414.rotwire.event.EncounterEvents;
-import io.github.gev414.rotwire.event.HordeAtmosphereSyncEvents;
 import io.github.gev414.rotwire.event.ModEntityEvents;
 import io.github.gev414.rotwire.event.ModCreativeTabEvents;
 import io.github.gev414.rotwire.event.SurvivalSystemsEvents;
 import io.github.gev414.rotwire.event.SurvivorEvents;
+import io.github.gev414.rotwire.horde.HordeEventCompatibility;
+import io.github.gev414.rotwire.horde.LocalHordeManager;
 import io.github.gev414.rotwire.item.ModItems;
 import io.github.gev414.rotwire.lostcities.LostCitiesIntegration;
 import io.github.gev414.rotwire.lostcities.LostCitiesOvergrowth;
@@ -81,11 +82,11 @@ public final class Rotwire {
                 MobSpawnConfig.SPEC,
                 "rotwire-mobs.toml"
         );
-        HordeAtmosphereConfig.initialize();
+        LocalHordeConfig.initialize();
         modContainer.registerConfig(
-                ModConfig.Type.CLIENT,
-                HordeAtmosphereConfig.SPEC,
-                "rotwire-client.toml"
+                ModConfig.Type.SERVER,
+                LocalHordeConfig.SPEC,
+                "rotwire-local-hordes.toml"
         );
         RadioQuestConfig.initialize();
         modContainer.registerConfig(
@@ -136,18 +137,19 @@ public final class Rotwire {
         NeoForge.EVENT_BUS.addListener(
                 HandcraftedStorageLoot::onBlockPlaced
         );
+        NeoForge.EVENT_BUS.addListener(LocalHordeManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(
-                HordeAtmosphereSyncEvents::onServerTick
+                HordeEventCompatibility::onServerAboutToStart
         );
         NeoForge.EVENT_BUS.addListener(
-                HordeAtmosphereSyncEvents::onPlayerLoggedIn
+                EventPriority.LOWEST,
+                LocalHordeManager::onLivingDeath
         );
         NeoForge.EVENT_BUS.addListener(
-                HordeAtmosphereSyncEvents::onPlayerLoggedOut
+                EventPriority.HIGHEST,
+                LocalHordeManager::onEntityJoinLevel
         );
-        NeoForge.EVENT_BUS.addListener(
-                HordeAtmosphereSyncEvents::onServerStopped
-        );
+        NeoForge.EVENT_BUS.addListener(LocalHordeManager::onServerStopped);
         NeoForge.EVENT_BUS.addListener(DeliveryManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(DeliveryManager::onServerStopped);
         NeoForge.EVENT_BUS.addListener(SettlementManager::onServerTick);

@@ -18,9 +18,9 @@ Travel light and crouch to move quietly through the infected city. Quiet survivo
 
 Combat and scavenging can pull danger toward you even before you are seen. Suppressed gunfire draws infected within 12 blocks, unsuppressed shots carry across a much larger area, and melee attacks or breaking durable blocks create their own investigation sounds, forcing survivors to weigh speed and firepower against the risk of waking the street.
 
-## Radio Horde Watch
+## Event-driven local hordes
 
-A calibrated Radio Transmitter adds a compact Horde Watch panel to the Survivor Network interface, confirming whether the current day is a horde day, whether a horde is active, and the current world time in 24-hour format.
+The five-day invasion calendar has been replaced by local consequences. Concentrated gunfire raises short-lived combat pressure in a mapped city, while ordinary defensive bursts quickly fade and higher-danger cities react faster. Once a pursuit horde forms, survivors can break sight and stay quiet to lose it or risk leading it toward an operational settlement. A nearby player alone never starts a siege—the horde itself must reach the camp perimeter before the radio warning and defensive lifecycle begin. The Hordes' infection, immunity, cures, and infected-player worldbuilding remain active.
 
 ## Weather forecast and contaminated storms
 

@@ -1,6 +1,7 @@
 package io.github.gev414.rotwire.settlement;
 
 import io.github.gev414.rotwire.city.CityZoneKey;
+import io.github.gev414.rotwire.config.SettlementConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -11,10 +12,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -380,6 +384,59 @@ public final class SettlementSavedData extends SavedData {
         if (changed) {
             setDirty();
         }
+    }
+
+    public List<SettlementThreatTarget> threatTargets() {
+        List<SettlementThreatTarget> targets = new ArrayList<>();
+        if (!SettlementConfig.SIEGES_ENABLED.get()) {
+            return targets;
+        }
+        for (Settlement settlement : settlements.values()) {
+            if (!settlement.canRunSieges(
+                    SettlementConfig.SIEGE_MINIMUM_POPULATION.get()
+            )) {
+                continue;
+            }
+            settlement.primaryRadio().ifPresent(radio -> targets.add(
+                    new SettlementThreatTarget(
+                            settlement.snapshot().id(),
+                            settlement.cityZone(),
+                            radio.campCenter()
+                    )
+            ));
+        }
+        return List.copyOf(targets);
+    }
+
+    public boolean announceIncomingHorde(
+            ServerLevel level,
+            CityZoneKey cityZone
+    ) {
+        Settlement settlement = settlements.get(cityZone);
+        return settlement != null
+                && SettlementSiegeManager.announceIncoming(
+                level.getServer(),
+                level,
+                settlement
+        );
+    }
+
+    public boolean beginIncomingSiege(
+            ServerLevel level,
+            CityZoneKey cityZone,
+            Collection<Zombie> zombies
+    ) {
+        Settlement settlement = settlements.get(cityZone);
+        if (settlement == null || !SettlementSiegeManager.beginIncomingSiege(
+                level.getServer(),
+                level,
+                settlement,
+                zombies
+        )) {
+            return false;
+        }
+        setDirty();
+        return true;
     }
 
     @Nullable

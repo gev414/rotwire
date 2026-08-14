@@ -130,13 +130,12 @@ does not maintain a second hard-coded balance table. Stop the game or server
 before editing the TOML. Deleting it regenerates every survival-system setting,
 not only the encumbrance tiers.
 
-## Radio horde watch
+## Local horde pressure
 
-Opening FTB Quests through a calibrated Radio Transmitter activates a static
-Horde Watch panel in the lower-right corner. It reports whether the current day
-is a horde day, whether a horde is currently active, and the current Minecraft
-time as `00:00` through `23:59`.
-
-The panel deliberately has no countdown. It consumes the same authoritative
-The Hordes snapshot as the existing fog feature and does not alter horde
-scheduling or pre-horde fog.
+The same effective attention range used to alert nearby infected now feeds
+short-lived combat pressure when the source is inside a mapped city. Weather
+masking therefore reduces both immediate investigation range and pressure
+gain. Isolated defensive shots burn away quickly; sustained unsuppressed fire
+contributes much more than suppressed fire, and city danger multiplies every
+contribution. See [Event-driven local hordes](local-hordes.md) for pursuit
+confidence, escape, and settlement handoff.

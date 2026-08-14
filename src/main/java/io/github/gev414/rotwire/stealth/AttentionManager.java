@@ -3,6 +3,7 @@ package io.github.gev414.rotwire.stealth;
 import io.github.gev414.rotwire.config.SurvivalSystemsConfig;
 import io.github.gev414.rotwire.mob.ai.CoordinatedHostileAi;
 import io.github.gev414.rotwire.weather.WeatherManager;
+import io.github.gev414.rotwire.horde.LocalHordeManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +43,12 @@ public final class AttentionManager {
             return;
         }
         AwarenessManager.markNoisy(source);
+        LocalHordeManager.recordAttention(
+                level,
+                position,
+                source,
+                effectiveRange
+        );
         long expiry = level.getGameTime() + Math.max(
                 60L,
                 Math.round(effectiveRange * 2.0D)

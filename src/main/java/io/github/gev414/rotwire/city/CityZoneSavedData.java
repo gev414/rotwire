@@ -172,6 +172,44 @@ public final class CityZoneSavedData extends SavedData {
         return highest;
     }
 
+    /**
+     * Resolves the mapped city containing a chunk. Unlike danger influence,
+     * this does not include the outer perimeter: noise outside the city must
+     * not silently raise a city's persistent horde pressure.
+     */
+    public Optional<CityZoneKey> zoneAt(
+            ServerLevel level,
+            int chunkX,
+            int chunkZ
+    ) {
+        ResourceLocation dimension = level.dimension().location();
+        int fallbackSize =
+                CityOperationsConfig.FALLBACK_SECTOR_SIZE_CHUNKS.get();
+
+        Optional<CityZoneKey> exact = zones.values().stream()
+                .filter(zone -> !zone.key().fallbackSector())
+                .filter(zone -> zone.key().dimension().equals(dimension))
+                .filter(zone -> zone.influencesFullZone(chunkX, chunkZ, 0))
+                .map(CityZone::key)
+                .findFirst();
+        if (exact.isPresent()) {
+            return exact;
+        }
+        if (!LostCitiesCityResolver.isCityChunk(level, chunkX, chunkZ)) {
+            return Optional.empty();
+        }
+        return zones.values().stream()
+                .filter(zone -> zone.key().fallbackSector())
+                .filter(zone -> zone.key().dimension().equals(dimension))
+                .filter(zone -> zone.containsFallbackChunk(
+                        chunkX,
+                        chunkZ,
+                        fallbackSize
+                ))
+                .map(CityZone::key)
+                .findFirst();
+    }
+
     public boolean bindOperation(
             UUID teamId,
             long taskId,

@@ -27,6 +27,7 @@ Choose the path that matches the work you are doing:
 | Add or balance content | [Data and resources](data-and-resources.md) | [Quest authoring](authoring-survivor-network-quests.md) |
 | Add a radio contract | [Quest authoring](authoring-survivor-network-quests.md) | [Radio quest protocol](radio-quests.md) |
 | Understand or tune city progression | [City operations](city-operations.md) | [Configuration and operations](configuration-and-operations.md#4-city-operations-config) |
+| Tune local pressure, pursuit, or siege handoff | [Event-driven local hordes](local-hordes.md) | [Configuration and operations](configuration-and-operations.md#41-local-horde-config) |
 | Tune stealth, noise, or carried weight | [Stealth and encumbrance](stealth-attention-and-encumbrance.md) | [Configuration and operations](configuration-and-operations.md#5-survival-systems-config) |
 | Tune forecasts or contaminated weather | [Weather forecast and hazards](weather-forecast-and-hazards.md) | [Configuration and operations](configuration-and-operations.md#6-weather-forecast-and-hazard-config) |
 | Tune surface zombies or underground threats | [Configuration and operations](configuration-and-operations.md#7-mob-spawning-config) | [Service reference](service-reference.md#mobspawnrestrictions) |
@@ -58,9 +59,12 @@ Choose the path that matches the work you are doing:
   workflow for building new Survivor Network contracts.
 - [City operations](city-operations.md) explains the player-facing radio,
   building-clear, danger, and infected-scaling loop.
+- [Event-driven local hordes](local-hordes.md) explains short-lived city combat
+  pressure, pursuit confidence, unloaded-chunk materialization, and settlement
+  siege handoff.
 - [Stealth, attention, and encumbrance](stealth-attention-and-encumbrance.md)
   explains quiet movement, progressive suspicion, noise radii, backpack weight,
-  movement penalties, and the radio Horde Watch panel.
+  movement penalties, and the attention events that feed local pressure.
 - [Sleep survival](sleep-survival.md) explains the sleeping-bag penalty,
   full-night-awake reward, shared pulse balance, and testing commands.
 - [Weather forecast and hazards](weather-forecast-and-hazards.md) explains the
@@ -74,7 +78,7 @@ Choose the path that matches the work you are doing:
 | Property | Current value |
 |---|---|
 | Mod id | `rotwire` |
-| Released version represented here | `1.1.6` |
+| Released version represented here | `1.1.7` |
 | Minecraft | `1.21.1` |
 | NeoForge | `21.1.235` |
 | Java | `21` |
