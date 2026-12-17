@@ -1,8 +1,8 @@
 ## Rotwire
 
-Rotwire is a Minecraft 1.21.1 NeoForge mod developed as part of a curated zombie-survival modpack. Rather than acting as a standalone gameplay overhaul, it serves as the integration layer that coordinates persistent encounters, custom entities, progression systems, and multiple third-party mods into a cohesive experience.
+Rotwire is a Minecraft 1.21.1 NeoForge mod developed as part of a curated zm-survival modpack. Rather than acting as a standalone gameplay overhaul, it serves as the integration layer that coordinates persistent encounters, custom entities, progression systems, and multiple third-party mods into a cohesive experience.
 
-The project emphasizes modular Java design, clear separation of responsibilities, and data-driven systems wherever practical.
+The project emphasizes modular Java design, clear separation of responsibilities, and data-driven systems wherever practical (and pretty much started as an exercise for such)
 
 ## Maintainer documentation
 
